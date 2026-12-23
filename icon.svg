@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Bedroom Air Score Icon">
+  <defs>
+    <!-- Matches the teal-500 to emerald-600 header badge gradient -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed opaque square (iOS and desktop launchers apply their own corner rounding) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- Centered water droplet icon -->
+  <g transform="translate(94, 90) scale(13.5)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="rgba(255,255,255,0.14)"/>
+    <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" opacity="0.88"/>
+  </g>
+</svg>

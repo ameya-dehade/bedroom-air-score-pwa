@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bedroom Humidity Score</title>
+
+  <!-- Home screen / mobile web app metadata -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Air Score">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f8fafc" id="themeColorMeta">
+  <meta name="description" content="Overnight bedroom absolute humidity, dew point, and throat comfort score.">
+
+  <!-- Progressive Web App manifest and icons -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased overflow-x-hidden min-h-screen transition-colors duration-200">
+
+  <!-- Main single-column container optimized for mobile quick-checks -->
+  <main class="w-full max-w-lg mx-auto px-4 pt-4 pb-10 flex flex-col gap-4">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Inline SVG brand icon (droplet inside rounded square) -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" opacity="0.85"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Bedroom Air Score</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">Overnight throat &amp; moisture check</p>
+        </div>
+      </div>
+
+      <!-- Unit toggle (°C / °F) and Theme toggle -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl" role="group" aria-label="Temperature unit">
+          <button id="unitCBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer" aria-pressed="true">°C</button>
+          <button id="unitFBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer" aria-pressed="false">°F</button>
+        </div>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary Score Hero Card -->
+    <section id="scoreCard" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 transition-colors duration-200">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Absolute Humidity</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="ahValue" class="text-5xl font-extrabold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">8.1</span>
+            <span class="text-base font-semibold text-slate-500 dark:text-slate-400">g/m³</span>
+          </div>
+        </div>
+
+        <!-- Status Badge Pill -->
+        <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors shrink-0">
+          <span id="statusDot" class="w-2 h-2 rounded-full"></span>
+          <span id="statusText">In Range</span>
+        </div>
+      </div>
+
+      <!-- Dynamic actionable takeaway -->
+      <p id="verdictMessage" class="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+
+      <!-- Visual AH Gauge Bar (3.0 to 14.0 g/m³) -->
+      <div class="mt-5">
+        <div class="relative pt-4 pb-1">
+          <!-- Indicator pointer -->
+          <div id="gaugeMarker" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-150 pointer-events-none" style="left: 46%;">
+            <div id="gaugeKnob" class="w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 shadow-md"></div>
+          </div>
+
+          <!-- Segmented bar: [3..7.5 = 40.91%] [7.5..8.5 = 9.09%] [8.5..9.5 = 9.09%] [9.5..10 = 4.55%] [10..14 = 36.36%] -->
+          <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800 shadow-inner">
+            <div class="h-full bg-amber-400/80 dark:bg-amber-500/75" style="width: 40.91%;" title="Too low (< 7.5)"></div>
+            <div class="h-full bg-teal-400 dark:bg-teal-500/85" style="width: 9.09%;" title="Lower range (7.5–8.5)"></div>
+            <div class="h-full bg-emerald-500 dark:bg-emerald-400" style="width: 9.09%;" title="Sweet spot (8.5–9.5)"></div>
+            <div class="h-full bg-teal-400 dark:bg-teal-500/85" style="width: 4.55%;" title="Upper range (9.5–10.0)"></div>
+            <div class="h-full bg-rose-400/85 dark:bg-rose-500/80" style="width: 36.36%;" title="Too high (> 10.0)"></div>
+          </div>
+
+          <!-- Scale tick labels positioned proportionally -->
+          <div class="relative w-full h-4 mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums select-none">
+            <span class="absolute left-0">3</span>
+            <span class="absolute -translate-x-1/2" style="left: 40.91%;">7.5</span>
+            <span class="absolute -translate-x-1/2 font-semibold text-emerald-600 dark:text-emerald-400" style="left: 54.55%;">9</span>
+            <span class="absolute -translate-x-1/2" style="left: 63.64%;">10</span>
+            <span class="absolute right-0">14</span>
+          </div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400 dark:text-slate-500 px-0.5 -mt-0.5">
+          <span>Too dry</span>
+          <span class="text-emerald-600/90 dark:text-emerald-400/90 font-medium">Target: 7.5–10.0</span>
+          <span>Too damp</span>
+        </div>
+      </div>
+
+      <!-- Compact Supporting Metrics Row -->
+      <div class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/90">
+        <!-- Dew Point -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Dew Point</div>
+          <div id="dewPointValue" class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">8.5°C</div>
+          <div id="dewPointNote" class="text-[10px] font-medium mt-0.5 text-emerald-600 dark:text-emerald-400 truncate">Low fog risk</div>
+        </div>
+
+        <!-- RH Ceiling Check -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">RH Rule</div>
+          <div id="rhRuleValue" class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">36% / 50%</div>
+          <div id="rhRuleNote" class="text-[10px] font-medium mt-0.5 text-emerald-600 dark:text-emerald-400 truncate">Under ceiling</div>
+        </div>
+
+        <!-- Airway Moisture Gap -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Airway Gap</div>
+          <div id="airwayGapValue" class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">35.9</div>
+          <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">g/m³ to 44</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fast Input Controls Card -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 sm:p-5 flex flex-col gap-5">
+
+      <!-- Temperature Control -->
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="tempInput" class="text-sm font-semibold text-slate-800 dark:text-slate-100">Room Temperature</label>
+          <span id="tempAltText" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">76.1°F</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="tempDecBtn" type="button" aria-label="Decrease temperature" class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-xl flex items-center justify-center transition-all shrink-0 cursor-pointer select-none">−</button>
+
+          <div class="relative flex-1">
+            <input id="tempInput" type="number" inputmode="decimal" step="0.5" value="24.5" aria-label="Temperature value"
+              class="w-full h-11 px-3 pr-9 text-center text-lg font-bold tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-colors">
+            <span id="tempInputUnit" class="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 pointer-events-none">°C</span>
+          </div>
+
+          <button id="tempIncBtn" type="button" aria-label="Increase temperature" class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-xl flex items-center justify-center transition-all shrink-0 cursor-pointer select-none">+</button>
+        </div>
+
+        <div class="mt-2.5 px-1">
+          <input id="tempSlider" type="range" min="15" max="28" step="0.5" value="24.5" aria-label="Temperature slider"
+            class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer accent-teal-600 dark:accent-teal-400">
+          <div id="tempSliderLabels" class="flex justify-between text-[10px] font-medium text-slate-400 dark:text-slate-500 tabular-nums mt-1">
+            <span>15°C</span>
+            <span>20°C</span>
+            <span>24°C</span>
+            <span>28°C</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
+
+      <!-- Relative Humidity Control -->
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="rhInput" class="text-sm font-semibold text-slate-800 dark:text-slate-100">Relative Humidity</label>
+          <span id="rhCeilingBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300">≤ 50% cap OK</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="rhDecBtn" type="button" aria-label="Decrease relative humidity" class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-xl flex items-center justify-center transition-all shrink-0 cursor-pointer select-none">−</button>
+
+          <div class="relative flex-1">
+            <input id="rhInput" type="number" inputmode="numeric" step="1" min="5" max="95" value="36" aria-label="Relative humidity percentage"
+              class="w-full h-11 px-3 pr-9 text-center text-lg font-bold tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition-colors">
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 pointer-events-none">%</span>
+          </div>
+
+          <button id="rhIncBtn" type="button" aria-label="Increase relative humidity" class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold text-xl flex items-center justify-center transition-all shrink-0 cursor-pointer select-none">+</button>
+        </div>
+
+        <div class="mt-2.5 px-1">
+          <input id="rhSlider" type="range" min="15" max="65" step="1" value="36" aria-label="Relative humidity slider"
+            class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer accent-teal-600 dark:accent-teal-400">
+          <div class="flex justify-between text-[10px] font-medium text-slate-400 dark:text-slate-500 tabular-nums mt-1">
+            <span>15%</span>
+            <span>35%</span>
+            <span class="text-slate-600 dark:text-slate-300 font-semibold">50% cap</span>
+            <span>65%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Target RH window computed dynamically for current room temp -->
+      <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="targetRhHeading" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Target RH at 24.5°C</div>
+          <div id="targetRhSummary" class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5 leading-snug">
+            Sweet spot: 38–42% · Range: 34–45%
+          </div>
+        </div>
+        <button id="jumpSweetBtn" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition-all shrink-0 cursor-pointer whitespace-nowrap">
+          Try Sweet Spot
+        </button>
+      </div>
+
+      <!-- Action Buttons: Save Check & Copy Summary -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="saveReadingBtn" type="button" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 active:scale-[0.98] text-sm font-semibold shadow-sm transition-all cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>Log Check</span>
+        </button>
+        <button id="copyReadingBtn" type="button" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] text-sm font-semibold transition-all cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>Copy Score</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Comfort Map (Temp vs. RH) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Comfort Map</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Tap or drag the chart to explore temp vs. RH</p>
+        </div>
+        <div class="flex items-center gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/70 inline-block"></span>Sweet</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-teal-400/50 inline-block"></span>Good</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Responsive SVG Map -->
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 p-1.5">
+        <svg id="comfortMap" viewBox="0 0 360 220" class="w-full h-auto block select-none touch-none cursor-crosshair" role="img" aria-label="Interactive chart showing temperature versus relative humidity target zones">
+          <defs>
+            <!-- Clip inside full plot area -->
+            <clipPath id="chartClip">
+              <rect x="38" y="16" width="306" height="172"/>
+            </clipPath>
+            <!-- Clip inside target area capped at 50% RH ceiling -->
+            <clipPath id="rhCapClip">
+              <rect x="38" y="67.6" width="306" height="120.4"/>
+            </clipPath>
+          </defs>
+
+          <!-- Background gridlines (populated via JS) -->
+          <g id="mapGrid"></g>
+
+          <!-- Target zone polygons (clipped below 50% RH) -->
+          <path id="bandGood" clip-path="url(#rhCapClip)" class="fill-teal-400/35 dark:fill-teal-400/25"/>
+          <path id="bandSweet" clip-path="url(#rhCapClip)" class="fill-emerald-500/55 dark:fill-emerald-400/45"/>
+
+          <!-- Boundary curve lines for 7.5 and 10.0 g/m³ -->
+          <path id="curveLow" clip-path="url(#chartClip)" fill="none" stroke-width="1.3" class="stroke-teal-600/60 dark:stroke-teal-300/60"/>
+          <path id="curveHigh" clip-path="url(#chartClip)" fill="none" stroke-width="1.3" class="stroke-rose-500/55 dark:stroke-rose-400/55"/>
+
+          <!-- Current moisture iso-AH trace (shows cooling/heating with same water vapor) -->
+          <path id="curveCurrent" clip-path="url(#chartClip)" fill="none" stroke-width="1.6" stroke-dasharray="4 3" class="stroke-slate-700/65 dark:stroke-slate-200/65"/>
+
+          <!-- Horizontal 50% RH ceiling line -->
+          <line x1="38" y1="67.6" x2="344" y2="67.6" stroke-width="1.4" stroke-dasharray="5 3" class="stroke-orange-500/85 dark:stroke-orange-400/85"/>
+          <text x="43" y="62.5" font-size="9" font-weight="600" class="fill-orange-600 dark:fill-orange-400">50% RH cap (dust mites)</text>
+
+          <!-- Plot border -->
+          <rect x="38" y="16" width="306" height="172" rx="4" fill="none" stroke-width="1" class="stroke-slate-300 dark:stroke-slate-700"/>
+
+          <!-- Axis labels (populated via JS) -->
+          <g id="mapAxes"></g>
+
+          <!-- Crosshair & active marker -->
+          <g id="mapMarkerGroup" class="pointer-events-none">
+            <line id="crossX" y1="16" y2="188" stroke-width="1" stroke-dasharray="2 2" class="stroke-slate-400/70 dark:stroke-slate-500/70"/>
+            <line id="crossY" x1="38" x2="344" stroke-width="1" stroke-dasharray="2 2" class="stroke-slate-400/70 dark:stroke-slate-500/70"/>
+            <circle id="markerHalo" r="10" class="fill-slate-900/15 dark:fill-white/20"/>
+            <circle id="markerDot" r="5.5" stroke-width="2" class="stroke-white dark:stroke-slate-900"/>
+          </g>
+        </svg>
+      </div>
+
+      <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+        The <span class="font-semibold text-slate-700 dark:text-slate-300">dashed curve</span> tracks your current moisture level if you change temperature—cooling moves you up in RH% without adding water vapor.
+      </p>
+
+      <!-- Quick Scenario Presets -->
+      <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-2">Quick compare presets</div>
+        <div id="presetsContainer" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Local Reading Log (collapsible / compact) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Recent Checks</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Saved on this device so you can spot patterns</p>
+        </div>
+        <button id="clearLogBtn" type="button" class="hidden text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer">
+          Clear
+        </button>
+      </div>
+
+      <!-- Optional tag selector applied to the next logged check -->
+      <div class="flex flex-wrap items-center gap-1.5 mb-3">
+        <span class="text-[11px] text-slate-400 dark:text-slate-500 mr-0.5">Tag next log:</span>
+        <button type="button" data-tag="Bedtime" class="tag-btn px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer">Bedtime</button>
+        <button type="button" data-tag="Woke up OK" class="tag-btn px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer">Woke up OK</button>
+        <button type="button" data-tag="Dry throat" class="tag-btn px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer">Dry throat</button>
+      </div>
+
+      <div id="logList" class="flex flex-col gap-2"></div>
+    </section>
+
+    <!-- Collapsible Formula & Add-to-Home-Screen Guide -->
+    <details class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm group">
+      <summary class="flex items-center justify-between gap-2 p-4 sm:px-5 cursor-pointer list-none select-none">
+        <span class="text-sm font-semibold text-slate-900 dark:text-white">Formula &amp; Quick Rules</span>
+        <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </summary>
+      <div class="px-4 sm:px-5 pb-4 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex flex-col gap-3">
+        <!-- Quick Mental Math -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3">
+          <div class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Mental math shortcut</div>
+          <p id="mentalMathText" class="font-mono text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Live exact readout note -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-slate-800 dark:text-slate-100">Exact spreadsheet formula (T°C in A1, RH% in B1)</span>
+            <button id="copyFormulaBtn" type="button" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline px-1.5 py-0.5 cursor-pointer">Copy</button>
+          </div>
+          <code class="block bg-slate-100 dark:bg-slate-800 rounded-lg p-2.5 text-[11px] font-mono break-all text-slate-800 dark:text-slate-200">=(6.112*EXP((17.67*A1)/(A1+243.5))*B1*2.1674)/(273.15+A1)</code>
+        </div>
+
+        <!-- Range Legend -->
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/35 border border-amber-200/70 dark:border-amber-900/60">
+            <div class="font-semibold text-amber-800 dark:text-amber-300">&lt; 7.5 g/m³</div>
+            <div class="text-amber-700/80 dark:text-amber-300/80">Dry / sore throat risk</div>
+          </div>
+          <div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-900/60">
+            <div class="font-semibold text-emerald-800 dark:text-emerald-300">8.5–9.5 g/m³</div>
+            <div class="text-emerald-700/80 dark:text-emerald-300/80">Sweet spot (≤ 50% RH)</div>
+          </div>
+          <div class="p-2 rounded-lg bg-teal-50 dark:bg-teal-950/35 border border-teal-200/70 dark:border-teal-900/60">
+            <div class="font-semibold text-teal-800 dark:text-teal-300">7.5–10.0 g/m³</div>
+            <div class="text-teal-700/80 dark:text-teal-300/80">Target zone (≤ 50% RH)</div>
+          </div>
+          <div class="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200/70 dark:border-rose-900/60">
+            <div class="font-semibold text-rose-800 dark:text-rose-300">&gt; 10.0 g/m³</div>
+            <div class="text-rose-700/80 dark:text-rose-300/80">Condensation risk</div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          <strong class="text-slate-700 dark:text-slate-200">Home screen tip:</strong> Open the saved file or page in Safari (<span class="font-medium">Share → Add to Home Screen</span>) or Chrome (<span class="font-medium">⋮ → Add to Home screen</span>). Your last reading and log stay saved locally.
+        </p>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- Toast notification container (no alert()/confirm() ever used) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg transition-all duration-200 whitespace-nowrap">
+    Saved
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // Constants & Storage Keys
+      // ============================================================
+      const STORAGE_KEY_STATE = 'bedroom_air_score_state_v1';
+      const STORAGE_KEY_LOG = 'bedroom_air_score_log_v1';
+      const STORAGE_KEY_THEME = 'bedroom_air_score_theme_v1';
+
+      const AH_MIN = 7.5;
+      const AH_SWEET_LOW = 8.5;
+      const AH_SWEET_MID = 9.0;
+      const AH_SWEET_HIGH = 9.5;
+      const AH_MAX = 10.0;
+      const RH_CAP = 50;
+      const ALVEOLAR_SATURATION = 44.0; // g/m³ at 37°C, 100% RH
+
+      // Gauge bar range (g/m³)
+      const GAUGE_MIN = 3.0;
+      const GAUGE_MAX = 14.0;
+
+      // SVG comfort map layout geometry
+      const MAP_PAD = { left: 38, right: 16, top: 16, bottom: 32 };
+      const MAP_W = 360;
+      const MAP_H = 220;
+      const PLOT_W = MAP_W - MAP_PAD.left - MAP_PAD.right; // 306
+      const PLOT_H = MAP_H - MAP_PAD.top - MAP_PAD.bottom; // 172
+      const MAP_T_MIN = 15; // °C
+      const MAP_T_MAX = 28; // °C
+      const MAP_RH_MIN = 15; // %
+      const MAP_RH_MAX = 65; // %
+
+      // Quick scenario presets matching bedroom comparisons
+      const PRESETS = [
+        { label: 'My room (24.5° / 36%)', tempC: 24.5, rh: 36 },
+        { label: 'Sweet warm (24.5° / 40%)', tempC: 24.5, rh: 40 },
+        { label: 'Cool, same air (20° / 46%)', tempC: 20.0, rh: 46 },
+        { label: 'Cool sweet (20° / 50%)', tempC: 20.0, rh: 50 },
+        { label: 'RH trap (18° / 60%)', tempC: 18.0, rh: 60 },
+        { label: 'Too damp (24.5° / 50%)', tempC: 24.5, rh: 50 }
+      ];
+
+      // ============================================================
+      // Application State
+      // ============================================================
+      let state = {
+        tempC: 24.5,
+        rh: 36,
+        unit: 'C'
+      };
+      let selectedTag = 'Bedtime';
+      let readingsLog = [];
+      let clearConfirmArmed = false;
+      let clearConfirmTimer = null;
+      let toastTimer = null;
+      let isDraggingMap = false;
+
+      // ============================================================
+      // Safe LocalStorage Helpers (sandbox-safe)
+      // ============================================================
+      function safeReadJSON(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJSON(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Silently ignore storage restrictions inside preview iframes
+        }
+      }
+
+      function safeReadString(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeWriteString(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) {
+          // Ignore storage quota / iframe restrictions
+        }
+      }
+
+      // ============================================================
+      // Psychrometric Math Utilities
+      // ============================================================
+      function cToF(c) {
+        return (c * 9) / 5 + 32;
+      }
+
+      function fToC(f) {
+        return ((f - 32) * 5) / 9;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      // Bolton (1980) / Magnus-Tetens Absolute Humidity (g/m³)
+      function calcAH(tempC, rh) {
+        const es = 6.112 * Math.exp((17.67 * tempC) / (tempC + 243.5));
+        return (es * rh * 2.1674) / (273.15 + tempC);
+      }
+
+      // Inverse: exact RH% required to reach a target AH (g/m³) at tempC
+      function calcRHForAH(tempC, targetAH) {
+        const ahPer1 = calcAH(tempC, 1);
+        return ahPer1 > 0 ? targetAH / ahPer1 : 0;
+      }
+
+      // Dew point (°C) via Magnus formula
+      function calcDewPointC(tempC, rh) {
+        const a = 17.625;
+        const b = 243.04;
+        const safeRH = clamp(rh, 1, 100);
+        const alpha = (a * tempC) / (b + tempC) + Math.log(safeRH / 100);
+        return (b * alpha) / (a - alpha);
+      }
+
+      // Format temperature respecting current display unit
+      function formatTemp(tempC, decimals) {
+        if (state.unit === 'F') {
+          const val = cToF(tempC);
+          return val.toFixed(decimals !== undefined ? decimals : 0) + '°F';
+        }
+        return tempC.toFixed(decimals !== undefined ? decimals : 1) + '°C';
+      }
+
+      // Format temperature without trailing .0 when clean
+      function formatTempClean(tempC) {
+        if (state.unit === 'F') {
+          return Math.round(cToF(tempC)) + '°F';
+        }
+        const rounded = Math.round(tempC * 2) / 2;
+        return (Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)) + '°C';
+      }
+
+      // Classify score combining AH band and RH <= 50% ceiling
+      function evaluateScore(tempC, rh) {
+        const ah = calcAH(tempC, rh);
+        const rhLow = calcRHForAH(tempC, AH_MIN);
+        const rhSweetLow = calcRHForAH(tempC, AH_SWEET_LOW);
+        const rhSweetMid = calcRHForAH(tempC, AH_SWEET_MID);
+        const rhSweetHigh = calcRHForAH(tempC, AH_SWEET_HIGH);
+        const rhMax = calcRHForAH(tempC, AH_MAX);
+
+        // Compute ideal achievable RH clamped to 50% ceiling
+        const safeSweetTarget = clamp(Math.round(rhSweetMid), 1, RH_CAP);
+        const needToMin = Math.max(1, Math.ceil(rhLow) - Math.round(rh));
+        const needToSweet = Math.max(1, Math.round(rhSweetLow) - Math.round(rh));
+
+        // Defaults (Sweet spot)
+        if (ah > AH_MAX) {
+          const safeCapRH = Math.floor(Math.min(rhMax, RH_CAP));
+          const extra = rh > RH_CAP ? ' and RH is over 50%' : '';
+          return {
+            key: 'high',
+            label: 'Too High',
+            badgeClasses: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
+            dotClass: 'bg-rose-500',
+            knobClass: 'bg-rose-500',
+            svgFillClass: 'fill-rose-500',
+            message: `Above the 10.0 g/m³ winter ceiling${extra}. High dew point can fog cold windows—aim below ${safeCapRH}% RH at this temperature.`
+          };
+        }
+
+        if (rh > RH_CAP) {
+          if (ah < AH_MIN) {
+            return {
+              key: 'dry-rh',
+              label: 'Dry + RH > 50%',
+              badgeClasses: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800/80',
+              dotClass: 'bg-orange-500',
+              knobClass: 'bg-orange-500',
+              svgFillClass: 'fill-orange-500',
+              message: `Cool air holds less water vapor even above 50% RH. Warming slightly toward ${formatTempClean(20)} lets you stay under 50% RH with enough moisture.`
+            };
+          }
+          return {
+            key: 'rh-warn',
+            label: 'RH > 50% Cap',
+            badgeClasses: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800/80',
+            dotClass: 'bg-orange-500',
+            knobClass: 'bg-orange-500',
+            svgFillClass: 'fill-orange-500',
+            message: `Actual moisture (${ah.toFixed(1)} g/m³) is fine, but RH exceeds 50%, which encourages dust mites. Drop RH to 50% or warm the room slightly.`
+          };
+        }
+
+        if (ah < AH_MIN) {
+          const targetTxt = rhSweetLow <= RH_CAP
+            ? `About +${needToMin}% RH reaches 7.5 g/m³, or ~${Math.round(rhSweetMid)}% hits the sweet spot.`
+            : `About +${needToMin}% RH reaches 7.5 g/m³ (capped by 50% RH at this temp).`;
+          return {
+            key: 'low',
+            label: 'Too Dry',
+            badgeClasses: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
+            dotClass: 'bg-amber-500',
+            knobClass: 'bg-amber-500',
+            svgFillClass: 'fill-amber-500',
+            message: `Below 7.5 g/m³—air pulls moisture quickly off your throat overnight. ${targetTxt}`
+          };
+        }
+
+        if (ah >= AH_SWEET_LOW && ah <= AH_SWEET_HIGH) {
+          return {
+            key: 'sweet',
+            label: 'Sweet Spot',
+            badgeClasses: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
+            dotClass: 'bg-emerald-500',
+            knobClass: 'bg-emerald-500',
+            svgFillClass: 'fill-emerald-500',
+            message: `Right in the 8.5–9.5 g/m³ sweet spot and safely under 50% RH. Strong balance for overnight comfort without fogging most windows.`
+          };
+        }
+
+        if (ah < AH_SWEET_LOW) {
+          const bumpNote = rhSweetLow <= RH_CAP
+            ? `Bumping RH by ~${needToSweet}% (to ${safeSweetTarget > Math.round(rh) ? Math.round(rhSweetLow) + '–' + Math.min(RH_CAP, Math.round(rhSweetHigh)) : Math.round(rhSweetLow)}%) moves into the sweet spot.`
+            : `At this cooler temperature, 50% RH caps how much moisture you can hold without dust-mite risk.`;
+          return {
+            key: 'low-edge',
+            label: 'In Range (Low)',
+            badgeClasses: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800/80',
+            dotClass: 'bg-teal-500',
+            knobClass: 'bg-teal-500',
+            svgFillClass: 'fill-teal-500',
+            message: `Inside the target zone, near the lower edge. ${bumpNote}`
+          };
+        }
+
+        return {
+          key: 'high-edge',
+          label: 'In Range (High)',
+          badgeClasses: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800/80',
+          dotClass: 'bg-teal-500',
+          knobClass: 'bg-teal-500',
+          svgFillClass: 'fill-teal-500',
+          message: `Inside the target zone, near the upper winter ceiling. Check cold window glass in the morning for any light fogging.`
+        };
+      }
+
+      // ============================================================
+      // DOM Element References
+      // ============================================================
+      const el = {
+        themeColorMeta: document.getElementById('themeColorMeta'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        sunIcon: document.getElementById('sunIcon'),
+        moonIcon: document.getElementById('moonIcon'),
+        unitCBtn: document.getElementById('unitCBtn'),
+        unitFBtn: document.getElementById('unitFBtn'),
+
+        ahValue: document.getElementById('ahValue'),
+        statusBadge: document.getElementById('statusBadge'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        verdictMessage: document.getElementById('verdictMessage'),
+        gaugeMarker: document.getElementById('gaugeMarker'),
+        gaugeKnob: document.getElementById('gaugeKnob'),
+
+        dewPointValue: document.getElementById('dewPointValue'),
+        dewPointNote: document.getElementById('dewPointNote'),
+        rhRuleValue: document.getElementById('rhRuleValue'),
+        rhRuleNote: document.getElementById('rhRuleNote'),
+        airwayGapValue: document.getElementById('airwayGapValue'),
+
+        tempAltText: document.getElementById('tempAltText'),
+        tempDecBtn: document.getElementById('tempDecBtn'),
+        tempIncBtn: document.getElementById('tempIncBtn'),
+        tempInput: document.getElementById('tempInput'),
+        tempInputUnit: document.getElementById('tempInputUnit'),
+        tempSlider: document.getElementById('tempSlider'),
+        tempSliderLabels: document.getElementById('tempSliderLabels'),
+
+        rhCeilingBadge: document.getElementById('rhCeilingBadge'),
+        rhDecBtn: document.getElementById('rhDecBtn'),
+        rhIncBtn: document.getElementById('rhIncBtn'),
+        rhInput: document.getElementById('rhInput'),
+        rhSlider: document.getElementById('rhSlider'),
+
+        targetRhHeading: document.getElementById('targetRhHeading'),
+        targetRhSummary: document.getElementById('targetRhSummary'),
+        jumpSweetBtn: document.getElementById('jumpSweetBtn'),
+
+        saveReadingBtn: document.getElementById('saveReadingBtn'),
+        copyReadingBtn: document.getElementById('copyReadingBtn'),
+        copyFormulaBtn: document.getElementById('copyFormulaBtn'),
+
+        comfortMap: document.getElementById('comfortMap'),
+        mapGrid: document.getElementById('mapGrid'),
+        mapAxes: document.getElementById('mapAxes'),
+        bandGood: document.getElementById('bandGood'),
+        bandSweet: document.getElementById('bandSweet'),
+        curveLow: document.getElementById('curveLow'),
+        curveHigh: document.getElementById('curveHigh'),
+        curveCurrent: document.getElementById('curveCurrent'),
+        crossX: document.getElementById('crossX'),
+        crossY: document.getElementById('crossY'),
+        markerHalo: document.getElementById('markerHalo'),
+        markerDot: document.getElementById('markerDot'),
+
+        presetsContainer: document.getElementById('presetsContainer'),
+        logList: document.getElementById('logList'),
+        clearLogBtn: document.getElementById('clearLogBtn'),
+        mentalMathText: document.getElementById('mentalMathText'),
+        toast: document.getElementById('toast')
+      };
+
+      // ============================================================
+      // Toast Notification & Clipboard Copy (execCommand fallback)
+      // ============================================================
+      function showToast(msg) {
+        if (!el.toast) return;
+        el.toast.textContent = msg;
+        el.toast.classList.remove('opacity-0', 'translate-y-4');
+        el.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('opacity-100', 'translate-y-0');
+          el.toast.classList.add('opacity-0', 'translate-y-4');
+        }, 2000);
+      }
+
+      function copyTextSafe(text, successMsg) {
+        try {
+          const tempArea = document.createElement('textarea');
+          tempArea.value = text;
+          tempArea.setAttribute('readonly', '');
+          tempArea.style.position = 'fixed';
+          tempArea.style.left = '-9999px';
+          tempArea.style.top = '0';
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          tempArea.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          showToast(ok ? successMsg : 'Unable to copy automatically');
+        } catch (err) {
+          showToast('Unable to copy automatically');
+        }
+      }
+
+      // ============================================================
+      // Theme Management (System default + manual toggle persisted)
+      // ============================================================
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        el.sunIcon.classList.toggle('hidden', !isDark);
+        el.moonIcon.classList.toggle('hidden', isDark);
+        if (el.themeColorMeta) {
+          el.themeColorMeta.setAttribute('content', isDark ? '#020617' : '#f8fafc');
+        }
+      }
+
+      function initTheme() {
+        const saved = safeReadString(STORAGE_KEY_THEME);
+        if (saved === 'dark') {
+          applyTheme(true);
+        } else if (saved === 'light') {
+          applyTheme(false);
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          applyTheme(prefersDark);
+        }
+      }
+
+      // ============================================================
+      // SVG Comfort Map Coordinate Helpers & Static Band Builder
+      // ============================================================
+      function tempToX(tempC) {
+        return MAP_PAD.left + ((tempC - MAP_T_MIN) / (MAP_T_MAX - MAP_T_MIN)) * PLOT_W;
+      }
+
+      function rhToY(rh) {
+        return MAP_PAD.top + PLOT_H - ((rh - MAP_RH_MIN) / (MAP_RH_MAX - MAP_RH_MIN)) * PLOT_H;
+      }
+
+      function xToTemp(svgX) {
+        return MAP_T_MIN + ((svgX - MAP_PAD.left) / PLOT_W) * (MAP_T_MAX - MAP_T_MIN);
+      }
+
+      function yToRH(svgY) {
+        return MAP_RH_MIN + ((MAP_PAD.top + PLOT_H - svgY) / PLOT_H) * (MAP_RH_MAX - MAP_RH_MIN);
+      }
+
+      function buildBandPath(ahLow, ahHigh) {
+        const step = 0.25;
+        const ptsTop = [];
+        const ptsBottom = [];
+        for (let t = MAP_T_MIN; t <= MAP_T_MAX + 0.001; t += step) {
+          const x = tempToX(t).toFixed(1);
+          const yHigh = rhToY(clamp(calcRHForAH(t, ahHigh), MAP_RH_MIN - 15, MAP_RH_MAX + 15)).toFixed(1);
+          const yLow = rhToY(clamp(calcRHForAH(t, ahLow), MAP_RH_MIN - 15, MAP_RH_MAX + 15)).toFixed(1);
+          ptsTop.push(`${x},${yHigh}`);
+          ptsBottom.unshift(`${x},${yLow}`);
+        }
+        return `M ${ptsTop.join(' L ')} L ${ptsBottom.join(' L ')} Z`;
+      }
+
+      function buildIsoLinePath(targetAH) {
+        const step = 0.25;
+        const pts = [];
+        for (let t = MAP_T_MIN; t <= MAP_T_MAX + 0.001; t += step) {
+          const rhVal = calcRHForAH(t, targetAH);
+          if (rhVal >= MAP_RH_MIN - 10 && rhVal <= MAP_RH_MAX + 10) {
+            pts.push(`${tempToX(t).toFixed(1)},${rhToY(rhVal).toFixed(1)}`);
+          }
+        }
+        return pts.length > 1 ? `M ${pts.join(' L ')}` : '';
+      }
+
+      function renderStaticMapBands() {
+        el.bandGood.setAttribute('d', buildBandPath(AH_MIN, AH_MAX));
+        el.bandSweet.setAttribute('d', buildBandPath(AH_SWEET_LOW, AH_SWEET_HIGH));
+        el.curveLow.setAttribute('d', buildIsoLinePath(AH_MIN));
+        el.curveHigh.setAttribute('d', buildIsoLinePath(AH_MAX));
+      }
+
+      function renderMapAxesAndGrid() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        el.mapGrid.innerHTML = '';
+        el.mapAxes.innerHTML = '';
+
+        // Horizontal RH grid & Y labels
+        [20, 30, 40, 50, 60].forEach(r => {
+          const y = rhToY(r);
+          if (r !== 50) {
+            const line = document.createElementNS(svgNS, 'line');
+            line.setAttribute('x1', MAP_PAD.left);
+            line.setAttribute('x2', MAP_W - MAP_PAD.right);
+            line.setAttribute('y1', y.toFixed(1));
+            line.setAttribute('y2', y.toFixed(1));
+            line.setAttribute('stroke-width', '0.8');
+            line.setAttribute('class', 'stroke-slate-200 dark:stroke-slate-700/70');
+            el.mapGrid.appendChild(line);
+          }
+
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', MAP_PAD.left - 6);
+          lbl.setAttribute('y', (y + 3).toFixed(1));
+          lbl.setAttribute('text-anchor', 'end');
+          lbl.setAttribute('font-size', '9');
+          lbl.setAttribute('class', r === 50 ? 'fill-orange-600 dark:fill-orange-400 font-semibold' : 'fill-slate-400 dark:fill-slate-500');
+          lbl.textContent = r + '%';
+          el.mapAxes.appendChild(lbl);
+        });
+
+        // Vertical Temp grid & X labels
+        const ticksC = state.unit === 'F'
+          ? [15.56, 18.33, 21.11, 23.89, 26.67] // 60, 65, 70, 75, 80°F
+          : [16, 18, 20, 22, 24, 26, 28];
+
+        ticksC.forEach(tc => {
+          const x = tempToX(tc);
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x.toFixed(1));
+          line.setAttribute('x2', x.toFixed(1));
+          line.setAttribute('y1', MAP_PAD.top);
+          line.setAttribute('y2', MAP_H - MAP_PAD.bottom);
+          line.setAttribute('stroke-width', '0.8');
+          line.setAttribute('class', 'stroke-slate-200 dark:stroke-slate-700/70');
+          el.mapGrid.appendChild(line);
+
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', x.toFixed(1));
+          lbl.setAttribute('y', MAP_H - MAP_PAD.bottom + 14);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', '9');
+          lbl.setAttribute('class', 'fill-slate-400 dark:fill-slate-500');
+          lbl.textContent = state.unit === 'F' ? Math.round(cToF(tc)) + '°' : tc + '°';
+          el.mapAxes.appendChild(lbl);
+        });
+
+        // X Axis caption
+        const xTitle = document.createElementNS(svgNS, 'text');
+        xTitle.setAttribute('x', MAP_PAD.left + PLOT_W / 2);
+        xTitle.setAttribute('y', MAP_H - 4);
+        xTitle.setAttribute('text-anchor', 'middle');
+        xTitle.setAttribute('font-size', '9');
+        xTitle.setAttribute('font-weight', '500');
+        xTitle.setAttribute('class', 'fill-slate-500 dark:fill-slate-400');
+        xTitle.textContent = state.unit === 'F' ? 'Temperature (°F)' : 'Temperature (°C)';
+        el.mapAxes.appendChild(xTitle);
+      }
+
+      // ============================================================
+      // Main UI Render Pipeline
+      // ============================================================
+      function updateUnitUI() {
+        const isC = state.unit === 'C';
+        el.unitCBtn.setAttribute('aria-pressed', String(isC));
+        el.unitFBtn.setAttribute('aria-pressed', String(!isC));
+
+        const activeBtnCls = 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm';
+        const inactiveBtnCls = 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+
+        el.unitCBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isC ? activeBtnCls : inactiveBtnCls}`;
+        el.unitFBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${!isC ? activeBtnCls : inactiveBtnCls}`;
+
+        el.tempInputUnit.textContent = isC ? '°C' : '°F';
+
+        if (isC) {
+          el.tempInput.step = '0.5';
+          el.tempSlider.min = String(MAP_T_MIN);
+          el.tempSlider.max = String(MAP_T_MAX);
+          el.tempSlider.step = '0.5';
+          el.tempSliderLabels.innerHTML = '<span>15°C</span><span>20°C</span><span>24°C</span><span>28°C</span>';
+          el.mentalMathText.textContent = 'AH ≈ (RH / 100) × (1.1 × T°C − 4.6)  [±0.2 g/m³ for 18–26°C]';
+        } else {
+          el.tempInput.step = '1';
+          el.tempSlider.min = String(Math.round(cToF(MAP_T_MIN)));
+          el.tempSlider.max = String(Math.round(cToF(MAP_T_MAX)));
+          el.tempSlider.step = '1';
+          el.tempSliderLabels.innerHTML = '<span>59°F</span><span>68°F</span><span>75°F</span><span>82°F</span>';
+          el.mentalMathText.textContent = 'AH ≈ (RH / 100) × (0.61 × T°F − 24.1)  [±0.25 g/m³ for 64–79°F]';
+        }
+
+        renderMapAxesAndGrid();
+        renderPresets();
+        renderLog();
+      }
+
+      function renderUI(skipInputSync) {
+        const ah = calcAH(state.tempC, state.rh);
+        const dpC = calcDewPointC(state.tempC, state.rh);
+        const gap = Math.max(0, ALVEOLAR_SATURATION - ah);
+        const status = evaluateScore(state.tempC, state.rh);
+
+        // Hero numeric score & badge
+        el.ahValue.textContent = ah.toFixed(1);
+        el.statusBadge.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors shrink-0 ${status.badgeClasses}`;
+        el.statusDot.className = `w-2 h-2 rounded-full ${status.dotClass}`;
+        el.statusText.textContent = status.label;
+        el.verdictMessage.textContent = status.message;
+
+        // Horizontal gauge position (clamped inside bar visual ends)
+        const pct = clamp(((ah - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN)) * 100, 2, 98);
+        el.gaugeMarker.style.left = pct.toFixed(2) + '%';
+        el.gaugeKnob.className = `w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 shadow-md transition-colors ${status.knobClass}`;
+
+        // Dew point tile
+        el.dewPointValue.textContent = state.unit === 'F'
+          ? `${Math.round(cToF(dpC))}°F`
+          : `${dpC.toFixed(1)}°C`;
+
+        if (dpC < 11.5) {
+          el.dewPointNote.textContent = 'Low fog risk';
+          el.dewPointNote.className = 'text-[10px] font-medium mt-0.5 text-emerald-600 dark:text-emerald-400 truncate';
+        } else if (dpC <= 13.0) {
+          el.dewPointNote.textContent = 'Watch glass';
+          el.dewPointNote.className = 'text-[10px] font-medium mt-0.5 text-amber-600 dark:text-amber-400 truncate';
+        } else {
+          el.dewPointNote.textContent = 'Fog likely';
+          el.dewPointNote.className = 'text-[10px] font-medium mt-0.5 text-rose-600 dark:text-rose-400 truncate';
+        }
+
+        // RH rule tile & ceiling badge
+        const rhInt = Math.round(state.rh);
+        el.rhRuleValue.textContent = `${rhInt}% / ${RH_CAP}%`;
+        if (rhInt <= RH_CAP) {
+          el.rhRuleNote.textContent = 'Under ceiling';
+          el.rhRuleNote.className = 'text-[10px] font-medium mt-0.5 text-emerald-600 dark:text-emerald-400 truncate';
+          el.rhCeilingBadge.textContent = '≤ 50% cap OK';
+          el.rhCeilingBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300';
+        } else {
+          el.rhRuleNote.textContent = 'Over 50% cap';
+          el.rhRuleNote.className = 'text-[10px] font-medium mt-0.5 text-orange-600 dark:text-orange-400 truncate';
+          el.rhCeilingBadge.textContent = '> 50% dust-mite zone';
+          el.rhCeilingBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-950/80 dark:text-orange-300';
+        }
+
+        // Airway moisture gap tile
+        el.airwayGapValue.textContent = gap.toFixed(1);
+
+        // Temperature alternate unit label & inputs
+        el.tempAltText.textContent = state.unit === 'C'
+          ? `${cToF(state.tempC).toFixed(1)}°F`
+          : `${state.tempC.toFixed(1)}°C`;
+
+        if (!skipInputSync) {
+          el.tempInput.value = state.unit === 'C'
+            ? (Math.round(state.tempC * 10) / 10).toString()
+            : Math.round(cToF(state.tempC)).toString();
+          el.rhInput.value = String(rhInt);
+        }
+
+        el.tempSlider.value = state.unit === 'C'
+          ? String(clamp(state.tempC, MAP_T_MIN, MAP_T_MAX))
+          : String(clamp(Math.round(cToF(state.tempC)), Math.round(cToF(MAP_T_MIN)), Math.round(cToF(MAP_T_MAX))));
+        el.rhSlider.value = String(clamp(rhInt, MAP_RH_MIN, MAP_RH_MAX));
+
+        // Dynamic Target RH summary for current room temp
+        const rhLow = calcRHForAH(state.tempC, AH_MIN);
+        const rhSL = calcRHForAH(state.tempC, AH_SWEET_LOW);
+        const rhSH = calcRHForAH(state.tempC, AH_SWEET_HIGH);
+        const rhMax = calcRHForAH(state.tempC, AH_MAX);
+
+        el.targetRhHeading.textContent = `Target RH at ${formatTempClean(state.tempC)}`;
+
+        const capLow = Math.round(rhLow);
+        const capHigh = Math.min(RH_CAP, Math.round(rhMax));
+        if (capLow > RH_CAP) {
+          el.targetRhSummary.textContent = `Too cool to hit 7.5 g/m³ under 50% RH (need ≥ ${Math.ceil(rhLow)}%)`;
+          el.jumpSweetBtn.disabled = true;
+          el.jumpSweetBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          el.jumpSweetBtn.textContent = 'Cap: 50%';
+        } else {
+          el.jumpSweetBtn.disabled = false;
+          el.jumpSweetBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          const sweetLowCapped = Math.round(rhSL);
+          const sweetHighCapped = Math.min(RH_CAP, Math.round(rhSH));
+          if (sweetLowCapped > RH_CAP) {
+            el.targetRhSummary.textContent = `Range: ${capLow}–${capHigh}% · Sweet spot hits 50% cap`;
+            el.jumpSweetBtn.textContent = `Try ${RH_CAP}%`;
+          } else {
+            const targetTry = Math.min(RH_CAP, Math.round(calcRHForAH(state.tempC, AH_SWEET_MID)));
+            const sweetSpan = sweetLowCapped === sweetHighCapped ? `${sweetLowCapped}%` : `${sweetLowCapped}–${sweetHighCapped}%`;
+            const rangeSpan = capLow === capHigh ? `${capLow}%` : `${capLow}–${capHigh}%`;
+            el.targetRhSummary.textContent = `Sweet: ${sweetSpan} · Good: ${rangeSpan}`;
+            el.jumpSweetBtn.textContent = `Try ${targetTry}%`;
+          }
+        }
+
+        // Update SVG comfort map iso-AH curve & crosshair marker
+        el.curveCurrent.setAttribute('d', buildIsoLinePath(ah));
+
+        const clampedX = tempToX(clamp(state.tempC, MAP_T_MIN, MAP_T_MAX));
+        const clampedY = rhToY(clamp(state.rh, MAP_RH_MIN, MAP_RH_MAX));
+        el.crossX.setAttribute('x1', clampedX.toFixed(1));
+        el.crossX.setAttribute('x2', clampedX.toFixed(1));
+        el.crossY.setAttribute('y1', clampedY.toFixed(1));
+        el.crossY.setAttribute('y2', clampedY.toFixed(1));
+        el.markerHalo.setAttribute('cx', clampedX.toFixed(1));
+        el.markerHalo.setAttribute('cy', clampedY.toFixed(1));
+        el.markerDot.setAttribute('cx', clampedX.toFixed(1));
+        el.markerDot.setAttribute('cy', clampedY.toFixed(1));
+        el.markerDot.setAttribute('class', `stroke-white dark:stroke-slate-900 ${status.svgFillClass}`);
+
+        // Persist state silently
+        safeWriteJSON(STORAGE_KEY_STATE, state);
+      }
+
+      // ============================================================
+      // Presets & Reading Log Rendering
+      // ============================================================
+      function renderPresets() {
+        el.presetsContainer.innerHTML = '';
+        PRESETS.forEach(p => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer';
+          btn.textContent = state.unit === 'F'
+            ? p.label.replace(/(\d+(?:\.\d+)?)°/, (_, c) => `${Math.round(cToF(parseFloat(c)))}°F`)
+            : p.label.replace(/(\d+(?:\.\d+)?)°/, '$1°C');
+          btn.addEventListener('click', () => {
+            state.tempC = p.tempC;
+            state.rh = p.rh;
+            renderUI(false);
+          });
+          el.presetsContainer.appendChild(btn);
+        });
+      }
+
+      function updateTagButtons() {
+        document.querySelectorAll('.tag-btn').forEach(btn => {
+          const isSelected = btn.dataset.tag === selectedTag;
+          btn.className = `tag-btn px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+            isSelected
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800'
+          }`;
+        });
+      }
+
+      function formatRelativeTime(isoStr) {
+        try {
+          const dt = new Date(isoStr);
+          if (isNaN(dt.getTime())) return '';
+          const now = new Date();
+          const sameDay = dt.toDateString() === now.toDateString();
+          const timeStr = dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          if (sameDay) return `Today, ${timeStr}`;
+          const dateStr = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+          return `${dateStr}, ${timeStr}`;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function renderLog() {
+        el.logList.innerHTML = '';
+        if (!readingsLog.length) {
+          el.clearLogBtn.classList.add('hidden');
+          const empty = document.createElement('div');
+          empty.className = 'text-xs text-slate-400 dark:text-slate-500 text-center py-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800';
+          empty.textContent = 'No checks logged yet. Tap "Log Check" above to record tonight’s reading.';
+          el.logList.appendChild(empty);
+          return;
+        }
+
+        el.clearLogBtn.classList.remove('hidden');
+        readingsLog.forEach((entry, idx) => {
+          const ah = calcAH(entry.tempC, entry.rh);
+          const status = evaluateScore(entry.tempC, entry.rh);
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5 min-w-0';
+
+          const dot = document.createElement('span');
+          dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${status.dotClass}`;
+          left.appendChild(dot);
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          const topLine = document.createElement('div');
+          topLine.className = 'text-xs font-semibold text-slate-900 dark:text-white tabular-nums flex items-center gap-1.5 flex-wrap';
+          topLine.textContent = `${ah.toFixed(1)} g/m³ · ${formatTempClean(entry.tempC)}, ${Math.round(entry.rh)}%`;
+
+          if (entry.tag) {
+            const tagSpan = document.createElement('span');
+            tagSpan.className = 'text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200';
+            tagSpan.textContent = entry.tag;
+            topLine.appendChild(tagSpan);
+          }
+
+          const subLine = document.createElement('div');
+          subLine.className = 'text-[10px] text-slate-400 dark:text-slate-500 mt-0.5';
+          subLine.textContent = `${status.label} · ${formatRelativeTime(entry.ts)}`;
+
+          info.appendChild(topLine);
+          info.appendChild(subLine);
+          left.appendChild(info);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.setAttribute('aria-label', 'Delete reading');
+          delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer shrink-0';
+          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+          delBtn.addEventListener('click', () => {
+            readingsLog.splice(idx, 1);
+            safeWriteJSON(STORAGE_KEY_LOG, readingsLog);
+            renderLog();
+          });
+
+          row.appendChild(left);
+          row.appendChild(delBtn);
+          el.logList.appendChild(row);
+        });
+      }
+
+      // ============================================================
+      // Interactive Comfort Map Pointer / Touch Handler
+      // ============================================================
+      function updateStateFromPointerEvent(evt) {
+        const rect = el.comfortMap.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const svgX = ((evt.clientX - rect.left) / rect.width) * MAP_W;
+        const svgY = ((evt.clientY - rect.top) / rect.height) * MAP_H;
+
+        let newTempC = clamp(xToTemp(svgX), MAP_T_MIN, MAP_T_MAX);
+        // Snap cleanly to 0.5°C or 1°F steps
+        if (state.unit === 'C') {
+          newTempC = Math.round(newTempC * 2) / 2;
+        } else {
+          newTempC = fToC(Math.round(cToF(newTempC)));
+        }
+        const newRH = Math.round(clamp(yToRH(svgY), MAP_RH_MIN, MAP_RH_MAX));
+
+        state.tempC = newTempC;
+        state.rh = newRH;
+        renderUI(false);
+      }
+
+      // ============================================================
+      // Event Listeners Binding
+      // ============================================================
+      function bindEvents() {
+        // Theme toggle
+        el.themeToggleBtn.addEventListener('click', () => {
+          const isCurrentlyDark = document.documentElement.classList.contains('dark');
+          const nextDark = !isCurrentlyDark;
+          applyTheme(nextDark);
+          safeWriteString(STORAGE_KEY_THEME, nextDark ? 'dark' : 'light');
+        });
+
+        // Unit toggle
+        el.unitCBtn.addEventListener('click', () => {
+          if (state.unit === 'C') return;
+          state.unit = 'C';
+          state.tempC = Math.round(state.tempC * 2) / 2;
+          updateUnitUI();
+          renderUI(false);
+        });
+        el.unitFBtn.addEventListener('click', () => {
+          if (state.unit === 'F') return;
+          state.unit = 'F';
+          updateUnitUI();
+          renderUI(false);
+        });
+
+        // Temperature steppers
+        el.tempDecBtn.addEventListener('click', () => {
+          if (state.unit === 'C') {
+            state.tempC = clamp(Math.round((state.tempC - 0.5) * 10) / 10, 5, 40);
+          } else {
+            state.tempC = clamp(fToC(Math.round(cToF(state.tempC)) - 1), 5, 40);
+          }
+          renderUI(false);
+        });
+        el.tempIncBtn.addEventListener('click', () => {
+          if (state.unit === 'C') {
+            state.tempC = clamp(Math.round((state.tempC + 0.5) * 10) / 10, 5, 40);
+          } else {
+            state.tempC = clamp(fToC(Math.round(cToF(state.tempC)) + 1), 5, 40);
+          }
+          renderUI(false);
+        });
+
+        // Temperature direct typing (avoid snapping mid-edit)
+        el.tempInput.addEventListener('input', () => {
+          const parsed = parseFloat(el.tempInput.value);
+          if (Number.isNaN(parsed)) return;
+          const tC = state.unit === 'C' ? parsed : fToC(parsed);
+          if (tC >= 0 && tC <= 45) {
+            state.tempC = tC;
+            renderUI(true);
+          }
+        });
+        el.tempInput.addEventListener('blur', () => {
+          const parsed = parseFloat(el.tempInput.value);
+          if (!Number.isNaN(parsed)) {
+            const tC = state.unit === 'C' ? parsed : fToC(parsed);
+            state.tempC = clamp(tC, 5, 40);
+          }
+          renderUI(false);
+        });
+
+        // Temperature slider
+        el.tempSlider.addEventListener('input', () => {
+          const val = parseFloat(el.tempSlider.value);
+          if (Number.isNaN(val)) return;
+          state.tempC = state.unit === 'C' ? val : fToC(val);
+          renderUI(false);
+        });
+
+        // RH steppers
+        el.rhDecBtn.addEventListener('click', () => {
+          state.rh = clamp(Math.round(state.rh) - 1, 5, 95);
+          renderUI(false);
+        });
+        el.rhIncBtn.addEventListener('click', () => {
+          state.rh = clamp(Math.round(state.rh) + 1, 5, 95);
+          renderUI(false);
+        });
+
+        // RH direct typing
+        el.rhInput.addEventListener('input', () => {
+          const parsed = parseFloat(el.rhInput.value);
+          if (Number.isNaN(parsed)) return;
+          if (parsed >= 5 && parsed <= 95) {
+            state.rh = Math.round(parsed);
+            renderUI(true);
+          }
+        });
+        el.rhInput.addEventListener('blur', () => {
+          const parsed = parseFloat(el.rhInput.value);
+          if (!Number.isNaN(parsed)) {
+            state.rh = clamp(Math.round(parsed), 5, 95);
+          }
+          renderUI(false);
+        });
+
+        // RH slider
+        el.rhSlider.addEventListener('input', () => {
+          const val = parseInt(el.rhSlider.value, 10);
+          if (!Number.isNaN(val)) {
+            state.rh = clamp(val, 5, 95);
+            renderUI(false);
+          }
+        });
+
+        // Jump to sweet spot for current temperature
+        el.jumpSweetBtn.addEventListener('click', () => {
+          const target = Math.min(RH_CAP, Math.round(calcRHForAH(state.tempC, AH_SWEET_MID)));
+          state.rh = clamp(target, 15, RH_CAP);
+          renderUI(false);
+          showToast(`Set to ${state.rh}% RH at ${formatTempClean(state.tempC)}`);
+        });
+
+        // Tag buttons
+        document.querySelectorAll('.tag-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedTag = btn.dataset.tag || 'Bedtime';
+            updateTagButtons();
+          });
+        });
+
+        // Save reading to local log
+        el.saveReadingBtn.addEventListener('click', () => {
+          const entry = {
+            tempC: Math.round(state.tempC * 10) / 10,
+            rh: Math.round(state.rh),
+            tag: selectedTag,
+            ts: new Date().toISOString()
+          };
+          readingsLog.unshift(entry);
+          if (readingsLog.length > 20) readingsLog = readingsLog.slice(0, 20);
+          safeWriteJSON(STORAGE_KEY_LOG, readingsLog);
+          renderLog();
+          showToast(`Logged ${calcAH(entry.tempC, entry.rh).toFixed(1)} g/m³ (${selectedTag})`);
+        });
+
+        // Copy summary readout
+        el.copyReadingBtn.addEventListener('click', () => {
+          const ah = calcAH(state.tempC, state.rh);
+          const dpC = calcDewPointC(state.tempC, state.rh);
+          const status = evaluateScore(state.tempC, state.rh);
+          const dpTxt = state.unit === 'F' ? `${Math.round(cToF(dpC))}°F` : `${dpC.toFixed(1)}°C`;
+          const text = `Bedroom Air Score: ${ah.toFixed(1)} g/m³ (${status.label}) | ${formatTempClean(state.tempC)}, ${Math.round(state.rh)}% RH | Dew point ${dpTxt}`;
+          copyTextSafe(text, 'Score copied to clipboard');
+        });
+
+        // Copy spreadsheet formula
+        el.copyFormulaBtn.addEventListener('click', () => {
+          copyTextSafe('=(6.112*EXP((17.67*A1)/(A1+243.5))*B1*2.1674)/(273.15+A1)', 'Formula copied');
+        });
+
+        // Two-tap inline Clear Log (never uses confirm())
+        el.clearLogBtn.addEventListener('click', () => {
+          if (!clearConfirmArmed) {
+            clearConfirmArmed = true;
+            el.clearLogBtn.textContent = 'Tap again to clear';
+            el.clearLogBtn.classList.add('text-rose-600', 'bg-rose-50', 'dark:text-rose-400', 'dark:bg-rose-950/60');
+            clearTimeout(clearConfirmTimer);
+            clearConfirmTimer = setTimeout(() => {
+              clearConfirmArmed = false;
+              el.clearLogBtn.textContent = 'Clear';
+              el.clearLogBtn.classList.remove('text-rose-600', 'bg-rose-50', 'dark:text-rose-400', 'dark:bg-rose-950/60');
+            }, 3000);
+          } else {
+            clearTimeout(clearConfirmTimer);
+            clearConfirmArmed = false;
+            readingsLog = [];
+            safeWriteJSON(STORAGE_KEY_LOG, readingsLog);
+            el.clearLogBtn.textContent = 'Clear';
+            el.clearLogBtn.classList.remove('text-rose-600', 'bg-rose-50', 'dark:text-rose-400', 'dark:bg-rose-950/60');
+            renderLog();
+            showToast('Log cleared');
+          }
+        });
+
+        // Interactive SVG comfort map Pointer events (supports both mouse & touch)
+        el.comfortMap.addEventListener('pointerdown', evt => {
+          isDraggingMap = true;
+          try {
+            el.comfortMap.setPointerCapture(evt.pointerId);
+          } catch (err) {
+            // Safe fallback if pointer capture unsupported
+          }
+          updateStateFromPointerEvent(evt);
+        });
+        el.comfortMap.addEventListener('pointermove', evt => {
+          if (!isDraggingMap) return;
+          updateStateFromPointerEvent(evt);
+        });
+        const stopDrag = () => {
+          isDraggingMap = false;
+        };
+        el.comfortMap.addEventListener('pointerup', stopDrag);
+        el.comfortMap.addEventListener('pointercancel', stopDrag);
+        el.comfortMap.addEventListener('pointerleave', stopDrag);
+      }
+
+      // ============================================================
+      // Initialization
+      // ============================================================
+      function init() {
+        initTheme();
+
+        const savedState = safeReadJSON(STORAGE_KEY_STATE, null);
+        if (savedState && typeof savedState.tempC === 'number' && typeof savedState.rh === 'number') {
+          state.tempC = clamp(savedState.tempC, 5, 40);
+          state.rh = clamp(Math.round(savedState.rh), 5, 95);
+          state.unit = savedState.unit === 'F' ? 'F' : 'C';
+        }
+
+        const savedLog = safeReadJSON(STORAGE_KEY_LOG, []);
+        if (Array.isArray(savedLog)) {
+          readingsLog = savedLog.filter(item =>
+            item && typeof item.tempC === 'number' && typeof item.rh === 'number'
+          );
+        }
+
+        renderStaticMapBands();
+        updateUnitUI();
+        updateTagButtons();
+        bindEvents();
+        renderUI(false);
+        registerServiceWorker();
+      }
+
+      // Safely register the offline service worker when hosted over HTTPS or localhost
+      function registerServiceWorker() {
+        try {
+          if (!('serviceWorker' in navigator)) return;
+          const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          if (window.location.protocol !== 'https:' && !isLocalhost) return;
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+              // Silently ignore registration issues inside sandboxed preview iframes
+            });
+          });
+        } catch (err) {
+          // Ignore security errors if serviceWorker access is blocked
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

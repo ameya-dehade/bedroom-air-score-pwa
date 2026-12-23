@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Bedroom Air Score Maskable Icon">
+  <defs>
+    <!-- Full-bleed teal-500 to emerald-600 gradient background -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- Scaled down to sit safely inside Android's central 80% maskable circle -->
+  <g transform="translate(124, 120) scale(11)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="rgba(255,255,255,0.14)"/>
+    <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" opacity="0.88"/>
+  </g>
+</svg>
